@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#A8461C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OIA Invoices">
+<meta name="robots" content="noindex">
+<title>Omo Ibadan Alamala — Invoices</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --terra:#A8461C;--terra-d:#8a3814;--gold:#C7912B;--green:#4C6B3C;--cream:#FBF3E7;
+  --card:#fffaf3;--ink:#3a2418;--muted:#7a6455;--line:#ead9c3;--red:#b3261e;
+  --serif:Georgia,"Playfair Display","Times New Roman",serif;
+  --sans:Arial,Montserrat,"Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+.tri svg{display:block;width:100%;height:28px}
+.app-head{background:var(--cream);position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 16px 4px;max-width:980px;margin:0 auto}
+.brand h1{font-family:var(--serif);color:var(--terra);font-size:1.25rem;margin:0;letter-spacing:.5px}
+.brand small{color:var(--muted);font-style:italic;font-family:var(--serif)}
+nav{display:flex;gap:6px;overflow-x:auto;padding:6px 16px 10px;max-width:980px;margin:0 auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--terra);border-color:var(--terra);color:#fff}
+main{max-width:980px;margin:0 auto;padding:16px 16px 80px}
+section{display:none}section.on{display:block}
+h2{font-family:var(--serif);color:var(--terra);margin:4px 0 14px;font-size:1.5rem}
+h3{font-family:var(--serif);color:var(--terra);margin:18px 0 8px;font-size:1.1rem;border-left:4px solid var(--gold);padding-left:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:10px}
+label>input,label>select,label>textarea{display:block;width:100%;margin-top:4px}
+input,select,textarea{border:1px solid #d9c4a8;background:#fff;border-radius:8px;padding:10px;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
+.grid{display:grid;gap:0 12px;grid-template-columns:1fr}
+@media(min-width:640px){.grid.c2{grid-template-columns:1fr 1fr}.grid.c3{grid-template-columns:1fr 1fr 1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--terra);background:var(--terra);color:#fff;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:bold}
+.btn:hover{background:var(--terra-d)}
+.btn.ghost{background:transparent;color:var(--terra)}
+.btn.ghost:hover{background:#f6e7d6}
+.btn.green{background:var(--green);border-color:var(--green)}
+.btn.danger{background:transparent;color:var(--red);border-color:var(--red)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:.9rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.muted{color:var(--muted)}.small{font-size:.85rem}
+.banner{border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:.92rem}
+.banner.warn{background:#fdf0d5;border:1px solid var(--gold)}
+.banner.bad{background:#fbe3e0;border:1px solid var(--red)}
+/* line items */
+.li{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}
+.li-top{display:flex;gap:8px;align-items:flex-start}
+.li-top input{flex:1}
+.li-x{border:none;background:none;color:var(--red);font-size:1.4rem;line-height:1;padding:8px;cursor:pointer;min-width:44px;min-height:44px}
+.li-nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;align-items:end}
+.li-nums label{margin:0}
+.li-amt{text-align:right;font-weight:bold;padding-bottom:10px}
+.li-meta{font-size:.8rem;color:var(--muted);margin-top:4px}
+.totals{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+.totals div{display:flex;justify-content:space-between;padding:3px 0}
+.totals .big{font-weight:bold;font-size:1.15rem;color:var(--terra);border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+/* lists */
+.list-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:8px;cursor:pointer}
+.list-item:hover{border-color:var(--gold)}
+.list-item .t{font-weight:bold}
+.chip{display:inline-block;font-size:.75rem;font-weight:bold;padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.4px}
+.chip.unpaid{background:#fdf0d5;color:#8a5b00}
+.chip.paid{background:#e3ecdc;color:var(--green)}
+.chip.void{background:#eee;color:#777}
+.chip.overdue{background:#fbe3e0;color:var(--red)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.stat b{display:block;font-size:1.2rem;color:var(--terra)}
+.menu-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.menu-row:last-child{border-bottom:none}
+.price{color:var(--terra);font-weight:bold;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-size:.92rem;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.actionbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.hidden{display:none!important}
+
+/* ===== Invoice document ===== */
+.inv-wrap{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}
+.inv{background:var(--cream);color:var(--ink);padding:0 0 18px;min-width:320px;position:relative;font-family:var(--sans)}
+.inv .tri svg{height:30px}
+.inv-body{padding:16px 22px 0}
+.inv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.inv-biz{font-family:var(--serif);color:var(--terra);font-size:1.7rem;font-weight:bold;letter-spacing:.5px;line-height:1.1}
+.inv-tag{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:.9rem;margin-top:4px}
+.inv-title{font-family:var(--serif);font-size:1.6rem;color:var(--ink);letter-spacing:3px;text-align:right}
+.inv-no{font-size:.95rem;letter-spacing:0;color:var(--terra);font-family:var(--sans);font-weight:bold}
+.inv-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0 14px;font-size:.88rem}
+.inv-grid h4,.inv-pay h4{margin:0 0 4px;font-family:var(--serif);color:var(--terra);font-size:.95rem;border-left:3px solid var(--gold);padding-left:6px}
+.inv-meta{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.inv-meta span{display:block;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.4px}
+.inv-meta b{font-size:.9rem}
+table.inv-items{width:100%;border-collapse:collapse;font-size:.88rem}
+.inv-items th{background:var(--terra);color:#fff;text-align:left;padding:8px;font-weight:bold}
+.inv-items th.r,.inv-items td.r{text-align:right;white-space:nowrap}
+.inv-items td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.inv-items td small{color:var(--muted);display:block;font-style:italic}
+.inv-sum{display:flex;justify-content:flex-end;margin-top:10px}
+.inv-sum table{min-width:240px;font-size:.9rem;border-collapse:collapse}
+.inv-sum td{padding:4px 8px}
+.inv-sum td.r{text-align:right;white-space:nowrap}
+.inv-sum tr.total td{font-weight:bold;font-size:1.05rem;border-top:2px solid var(--terra);color:var(--terra);padding-top:8px}
+.inv-sum tr.bal td{font-weight:bold;background:var(--terra);color:#fff}
+.inv-pay{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:.86rem}
+.inv-foot{margin:18px 22px 0;padding-top:10px;border-top:1px solid var(--line);text-align:center;font-size:.82rem;color:var(--muted)}
+.inv-foot em{display:block;font-family:var(--serif);color:var(--terra);font-size:.95rem;margin-bottom:4px}
+.stamp{position:absolute;top:80px;right:30px;transform:rotate(-12deg);border:3px solid;border-radius:8px;padding:4px 14px;font-weight:bold;font-size:1.6rem;letter-spacing:3px;opacity:.75}
+.stamp.paid{color:var(--green);border-color:var(--green)}
+.stamp.void{color:var(--red);border-color:var(--red)}
+@media(max-width:520px){.inv-grid,.inv-pay{grid-template-columns:1fr}.inv-title{text-align:left}.inv-body{padding:14px 14px 0}}
+
+.pay-card.on{border-color:var(--green);background:#eef4ea}
+.switch{display:flex;align-items:center;gap:10px;color:var(--ink);margin:0;cursor:pointer;flex-wrap:wrap}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.sw{width:48px;height:28px;border-radius:999px;background:#d9c4a8;position:relative;flex:0 0 auto;transition:background .2s}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked + .sw{background:var(--green)}
+.switch input:checked + .sw::after{left:23px}
+.switch input:focus-visible + .sw{outline:2px solid var(--gold);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--terra);border-radius:10px;overflow:hidden}
+.seg button{border:none;background:transparent;color:var(--terra);padding:8px 14px;min-height:40px;cursor:pointer;font-weight:bold}
+.seg button.on{background:var(--terra);color:#fff}
+.inv-sum tr.paidrow td{font-weight:bold;background:var(--green);color:#fff}
+.received{background:#eef4ea;border:1px solid var(--green);border-radius:8px;padding:10px}
+.received h4{border-color:var(--green)!important;color:var(--green)!important}
+.gate{max-width:420px;margin:0 auto;padding:24px 16px 60px}
+.gate .card{padding:20px}
+.gate h2{text-align:center}
+.who{font-size:.8rem;color:var(--muted);padding:0 16px 8px;max-width:980px;margin:0 auto;display:flex;justify-content:space-between;gap:8px}
+.who a{color:var(--terra)}
+.busy{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--terra));z-index:100;display:none;animation:bz 1s linear infinite}
+.busy.on{display:block}
+@keyframes bz{0%{opacity:.4}50%{opacity:1}100%{opacity:.4}}
+button:disabled{opacity:.6;cursor:wait}
+#print-area{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  html,body{background:#fff}
+  .app-head,main,.toast,#gate,.busy{display:none!important}
+  #print-area{display:block}
+  .inv{min-width:0}
+  .inv-grid,.inv-pay{grid-template-columns:1fr 1fr!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="busy" id="busy"></div>
+<div id="gate" class="gate"></div>
+<header class="app-head hidden" id="appHead">
+  <div class="tri" id="headTri"></div>
+  <div class="brand"><h1>OMO IBADAN ALAMALA</h1><small>Invoices</small></div>
+  <nav id="nav">
+    <button data-view="editor">+ New invoice</button>
+    <button data-view="invoices">Invoices</button>
+    <button data-view="customers">Customers</button>
+    <button data-view="menu">Menu</button>
+    <button data-view="settings">Settings &amp; backup</button>
+  </nav>
+  <div class="who"><span id="whoami"></span><a href="#" id="signout">Sign out</a></div>
+</header>
+<main class="hidden" id="appMain">
+  <div id="banners"></div>
+  <section id="v-editor"></section>
+  <section id="v-invoices"></section>
+  <section id="v-preview"></section>
+  <section id="v-customers"></section>
+  <section id="v-menu"></section>
+  <section id="v-settings"></section>
+</main>
+<div id="print-area"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   CONNECTION — paste your Supabase details between the quotes,
+   or leave blank and enter them on the setup screen.
+   (The publishable / anon key is meant to be public. NEVER put
+   the service_role / secret key here.)
+   ========================================================= */
+const SUPABASE_URL = '';
+const SUPABASE_KEY = '';
+
+/* ---------- defaults ---------- */
+const PAY_METHODS = ['Bank transfer','Cash','Card','Other'];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const DEFAULT_MENU = [
+  ['Amala — On the Spot','Amala Plate','Amala, ewedu, gbegiri & generous beef/assorted','plate',15],
+  ['Soups — By the Litre','Ewedu','','500ml',15],
+  ['Soups — By the Litre','Gbegiri','','2L',20],
+  ['Soups — By the Litre','Beef & Assorted Soup','','2L',35],
+  ['Soups — By the Litre','Efo Riro','','2L',35],
+  ['Soups — By the Litre','Egusi','','2L',35],
+  ['Soups — By the Litre','Ogbono','','2L',35],
+  ['Snacks','Meatpie','10 pieces, medium size','pack of 10',25],
+  ['Snacks','Grilled Jerk Chicken Wings','8 pieces','pack of 8',10],
+  ['Snacks','Mixed Peppered Turkey','4 pieces','pack of 4',10],
+  ['Snacks','Moimoi Elewe','10 pieces','pack of 10',30],
+  ['Complete Your Spread','Jollof Rice','','2L',18],
+  ['Complete Your Spread','Fried Rice','','2L',25],
+  ['Complete Your Spread','Ofada Sauce','','2L',40]
+].map(([category,name,desc,unit,price]) => ({id:uid(),category,name,desc,unit,price}));
+
+function freshData(){
+  return {
+    version:1,
+    settings:{
+      bizName:'Omo Ibadan Alamala',
+      tagline:'Amala, the Ibadan way — fresh, proud, and served with heart',
+      address:'24 Hinckley Road\nCoventry\nCV2 2EX',
+      phone:'07733 808616',
+      email:'omoibadanalamala@gmail.com',
+      social:'@omoibadanalamala',
+      bankName:'', accName:'', sortCode:'', accNo:'',
+      prefix:'OIA-', dueDays:7,
+      terms:'',
+      vatOn:false, vatNo:'', vatRate:20,
+      thanks:'Thank you for letting us bring the Ibadan table to your celebration.'
+    },
+    menu: DEFAULT_MENU,
+    customers:[],
+    invoices:[],
+    nextSeq:1,
+    lastBackup:null
+  };
+}
+
+let D = freshData();
+let sb = null, me = '';
+const LS = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+
+/* ---------- database layer (all reads/writes go through here) ---------- */
+let busyN = 0;
+function busy(on){ busyN += on?1:-1; document.getElementById('busy').classList.toggle('on', busyN>0); }
+function errMsg(e){
+  const m = (e && (e.message||e.error_description||e.msg)) || String(e);
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "You're offline or the connection dropped. Nothing was saved — try again.";
+  if(/JWT|session/i.test(m)) return 'Your sign-in has expired. Please sign in again.';
+  return 'Something went wrong: ' + m;
+}
+async function q(promise){
+  busy(true);
+  try{ const r = await promise; if(r.error) throw r.error; return r.data; }
+  finally{ busy(false); }
+}
+const menuToDb = (m,i) => ({id:m.id, category:m.category||'', name:m.name, description:m.desc||'', unit:m.unit||'', price:r2(m.price), sort: m.sort ?? i ?? 0});
+const menuFromDb = r => ({id:r.id, category:r.category, name:r.name, desc:r.description, unit:r.unit, price:+r.price, sort:r.sort});
+const custToDb = c => ({id:c.id, name:c.name, phone:c.phone||'', email:c.email||'', address:c.address||''});
+const invFromDb = r => ({id:r.id, seq:r.seq, number:r.number, date:r.date, due:r.due||'', eventDate:r.event_date||'', eventLocation:r.event_location||'',
+  customerId:r.customer_id||'', customer:r.customer||{}, items:r.items||[], delivery:+r.delivery, discount:+r.discount, deposit:+r.deposit,
+  notes:r.notes||'', status:r.status, paidDate:r.paid_date, paidMethod:r.paid_method, vatRate:+r.vat_rate, createdBy:r.created_by_email||'',
+  createdAt:r.created_at, updatedAt:r.updated_at});
+const invToDb = i => ({date:i.date||null, due:i.due||null, event_date:i.eventDate||null, event_location:i.eventLocation||'', customer_id:i.customerId||null,
+  customer:i.customer||{}, items:i.items||[], delivery:r2(i.delivery), discount:r2(i.discount), deposit:r2(i.deposit), notes:i.notes||'',
+  status:i.status||'unpaid', paid_date:i.paidDate||null, paid_method:i.paidMethod||null, vat_rate:+i.vatRate||0});
+
+const Db = {
+  async loadAll(){
+    busy(true);
+    try{
+      const [st,mn,cu,iv,ct] = await Promise.all([
+        sb.from('settings').select('*').eq('id',1).maybeSingle(),
+        sb.from('menu_items').select('*').order('sort',{ascending:true}),
+        sb.from('customers').select('*'),
+        sb.from('invoices').select('*').order('seq',{ascending:false}),
+        sb.from('invoice_counter').select('next_seq').eq('id',1).maybeSingle()
+      ]);
+      const bad = [st,mn,cu,iv,ct].find(r=>r.error); if(bad) throw bad.error;
+      if(!st.data){ await Db.seed(); return Db.loadAll(); }
+      D.settings = Object.assign(freshData().settings, st.data.data||{});
+      D.menu = mn.data.map(menuFromDb);
+      D.customers = cu.data.map(c=>({id:c.id,name:c.name,phone:c.phone,email:c.email,address:c.address}));
+      D.invoices = iv.data.map(invFromDb);
+      D.nextSeq = ct.data ? ct.data.next_seq : 1;
+    } finally { busy(false); }
+  },
+  async seed(){
+    const f = freshData();
+    await q(sb.from('settings').upsert({id:1, data:f.settings}));
+    await q(sb.from('menu_items').insert(f.menu.map(menuToDb)));
+  },
+  saveSettings: () => q(sb.from('settings').upsert({id:1, data:D.settings, updated_at:new Date().toISOString()})),
+  setNextSeq: n => q(sb.from('invoice_counter').update({next_seq:n}).eq('id',1)),
+  saveMenuItem: (m,i) => q(sb.from('menu_items').upsert(menuToDb(m,i))),
+  deleteMenuItem: id => q(sb.from('menu_items').delete().eq('id',id)),
+  saveCustomer: c => q(sb.from('customers').upsert(custToDb(c))),
+  deleteCustomer: id => q(sb.from('customers').delete().eq('id',id)),
+  async createInvoice(inv){ const r = await q(sb.rpc('create_invoice',{inv:invToDb(inv)})); return invFromDb(Array.isArray(r)?r[0]:r); },
+  async updateInvoice(inv){ const r = await q(sb.from('invoices').update({...invToDb(inv), updated_at:new Date().toISOString()}).eq('id',inv.id).select().single()); return invFromDb(r); }
+};
+async function attempt(fn, okMsg){
+  try{ const r = await fn(); if(okMsg) toast(okMsg); return r ?? true; }
+  catch(e){ console.error(e); toast(errMsg(e)); try{ await Db.loadAll(); }catch(_){} return false; }
+}
+function replaceInv(inv){ const i = D.invoices.findIndex(x=>x.id===inv.id); if(i>=0) D.invoices[i]=inv; else D.invoices.unshift(inv); }
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nl = s => esc(s).replace(/\n/g,'<br>');
+const r2 = n => Math.round((+n || 0) * 100) / 100;
+const gbp = n => new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(r2(n));
+function today(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function addDays(iso,n){ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+(+n||0)); return d.toISOString().slice(0,10); }
+function fmtDate(iso){ if(!iso) return ''; const d=new Date(iso+'T12:00:00'); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600); }
+function triSVG(){
+  const cols=['#A8461C','#C7912B','#8a3814','#A8461C','#C7912B','#7d3312'];
+  let p='', x=-20, i=0;
+  while(x<1000){ const w=70+((i*37)%30), h=38+((i*53)%22); p+=`<polygon points="${x},60 ${x+w/2},${60-h} ${x+w},60" fill="${cols[i%cols.length]}"/>`; x+=w*0.82; i++; }
+  return `<svg viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">${p}</svg>`;
+}
+$('#headTri').innerHTML = triSVG();
+
+function calc(inv){
+  const sub = r2((inv.items||[]).reduce((s,it)=> s + (+it.qty||0)*(+it.price||0), 0));
+  const net = r2(sub + (+inv.delivery||0) - (+inv.discount||0));
+  const rate = inv.vatRate ?? (D.settings.vatOn ? +D.settings.vatRate : 0);
+  const vat = rate ? r2(net*rate/100) : 0;
+  const total = r2(net + vat);
+  const balance = r2(total - (+inv.deposit||0));
+  return {sub,net,rate,vat,total,balance};
+}
+function isOverdue(inv){ return inv.status==='unpaid' && inv.due && inv.due < today(); }
+function statusChip(inv){
+  if(inv.status==='paid') return '<span class="chip paid">Paid</span>';
+  if(inv.status==='void') return '<span class="chip void">Void</span>';
+  if(isOverdue(inv)) return '<span class="chip overdue">Overdue</span>';
+  return '<span class="chip unpaid">Unpaid</span>';
+}
+
+/* ---------- navigation ---------- */
+let current = 'editor';
+function show(view){
+  current = view;
+  document.querySelectorAll('main section').forEach(s=>s.classList.remove('on'));
+  $('#v-'+view).classList.add('on');
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.view===view || (view==='preview' && b.dataset.view==='invoices')));
+  ({editor:renderEditor,invoices:renderInvoices,customers:renderCustomers,menu:renderMenu,settings:renderSettings,preview:renderPreview})[view]();
+  renderBanners();
+  window.scrollTo(0,0);
+}
+$('#nav').addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.view==='editor'){ startNew(); return; }
+  show(b.dataset.view);
+});
+
+function renderBanners(){
+  let h='';
+  const live = D.invoices.length;
+  const lb = LS.get('oia-last-backup');
+  const days = lb ? (Date.now()-new Date(lb).getTime())/864e5 : Infinity;
+  if(live && days>30) h+=`<div class="banner warn">${lb?'Your last backup from this device was '+Math.floor(days)+' days ago.':"You haven't exported a backup from this device yet."} It's a good idea to keep one monthly. <a href="#" onclick="exportData();return false">Export a backup now</a>.</div>`;
+  $('#banners').innerHTML=h;
+}
+
+/* =========================================================
+   INVOICE EDITOR
+   ========================================================= */
+let draft = null;
+let showNewCust = false;
+
+function startNew(customerId){
+  draft = { id:null, date:today(), due:addDays(today(), D.settings.dueDays), eventDate:'', eventLocation:'',
+            customerId: customerId||'', items:[], delivery:0, discount:0, deposit:0, notes:'' };
+  showNewCust = false;
+  show('editor');
+}
+function startEdit(id){
+  const inv = D.invoices.find(i=>i.id===id); if(!inv) return;
+  draft = JSON.parse(JSON.stringify(inv));
+  draft.paid = inv.status==='paid';
+  showNewCust = false;
+  show('editor');
+}
+function duplicate(id){
+  const inv = D.invoices.find(i=>i.id===id); if(!inv) return;
+  startNew(inv.customerId && D.customers.some(c=>c.id===inv.customerId) ? inv.customerId : '');
+  draft.items = JSON.parse(JSON.stringify(inv.items));
+  draft.delivery = inv.delivery; draft.notes = inv.notes; draft.eventLocation = inv.eventLocation;
+  renderEditor(); toast('Copied items into a new invoice');
+}
+
+function menuOptions(){
+  const cats = [...new Set(D.menu.map(m=>m.category))];
+  return cats.map(c=>`<optgroup label="${esc(c)}">${D.menu.filter(m=>m.category===c).map(m=>`<option value="${m.id}">${esc(m.name)} — ${gbp(m.price)}${m.unit?' / '+esc(m.unit):''}</option>`).join('')}</optgroup>`).join('');
+}
+
+function renderEditor(){
+  if(!draft){ startNew(); return; }
+  const editing = !!draft.id;
+  const custs = [...D.customers].sort((a,b)=>a.name.localeCompare(b.name));
+  $('#v-editor').innerHTML = `
+    <h2>${editing ? 'Edit invoice '+esc(draft.number) : 'New invoice'}</h2>
+
+    <div class="card">
+      <h3 style="margin-top:0">Customer</h3>
+      <div class="row">
+        <select id="e-cust" style="flex:1;min-width:200px">
+          <option value="">Choose a customer…</option>
+          ${custs.map(c=>`<option value="${c.id}" ${c.id===draft.customerId?'selected':''}>${esc(c.name)}${c.phone?' · '+esc(c.phone):''}</option>`).join('')}
+        </select>
+        <button class="btn ghost sm" id="e-newcust">${showNewCust?'Cancel':'+ New customer'}</button>
+      </div>
+      <div id="e-custform" class="${showNewCust?'':'hidden'}" style="margin-top:12px">
+        <div class="grid c2">
+          <label>Name *<input id="nc-name" autocomplete="off"></label>
+          <label>Phone<input id="nc-phone" type="tel"></label>
+          <label>Email<input id="nc-email" type="email"></label>
+          <label>Address<textarea id="nc-addr" rows="2"></textarea></label>
+        </div>
+        <button class="btn sm" id="nc-save">Save customer</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Dates &amp; event</h3>
+      <div class="grid c3">
+        <label>Invoice date<input type="date" data-f="date" value="${esc(draft.date)}"></label>
+        <label>Payment due<input type="date" data-f="due" value="${esc(draft.due)}"></label>
+        <label>Event / delivery date<input type="date" data-f="eventDate" value="${esc(draft.eventDate)}"></label>
+      </div>
+      <label>Event / delivery location<input data-f="eventLocation" value="${esc(draft.eventLocation)}" placeholder="e.g. hall name, or Collection"></label>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Items</h3>
+      <div id="e-items"></div>
+      <div class="row" style="margin-top:8px">
+        <select id="e-add" style="flex:1;min-width:200px"><option value="">+ Add from menu…</option>${menuOptions()}</select>
+        <button class="btn ghost sm" id="e-custom">+ Custom line</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Extras</h3>
+      <div class="grid c3">
+        <label>Delivery fee (£)<input type="number" inputmode="decimal" step="0.01" min="0" data-f="delivery" value="${draft.delivery||''}"></label>
+        <label>Discount (£)<input type="number" inputmode="decimal" step="0.01" min="0" data-f="discount" value="${draft.discount||''}"></label>
+        <label>Deposit already paid (£)<input type="number" inputmode="decimal" step="0.01" min="0" data-f="deposit" value="${draft.deposit||''}"></label>
+      </div>
+      <label>Notes on invoice<textarea data-f="notes" placeholder="e.g. Amala cooked live on site from 4pm. Guest count: 80.">${esc(draft.notes)}</textarea></label>
+    </div>
+
+    <div class="card pay-card ${draft.paid?'on':''}" id="e-paycard">
+      <label class="switch"><input type="checkbox" id="e-paid" ${draft.paid?'checked':''}><span class="sw"></span><b>Payment received in full</b> <span class="small muted">(turns this into a receipt)</span></label>
+      <div class="grid c2 ${draft.paid?'':'hidden'}" id="e-paidrow" style="margin-top:10px">
+        <label>Date paid<input type="date" id="e-paiddate" value="${esc(draft.paidDate||today())}"></label>
+        <label>Paid by<select id="e-paidmethod">${PAY_METHODS.map(m=>`<option ${m===(draft.paidMethod||'Bank transfer')?'selected':''}>${m}</option>`).join('')}</select></label>
+      </div>
+    </div>
+
+    <div class="totals" id="e-totals"></div>
+
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="e-save">${editing?'Save changes':'Save & preview'}</button>
+      ${editing?'<button class="btn ghost" id="e-cancel">Cancel</button>':''}
+    </div>`;
+
+  renderItems(); renderTotals();
+
+  const v = $('#v-editor');
+  v.querySelectorAll('[data-f]').forEach(el=> el.addEventListener('input', ()=>{
+    const f=el.dataset.f; draft[f] = el.type==='number' ? (+el.value||0) : el.value; renderTotals();
+  }));
+  $('#e-cust').onchange = e => { draft.customerId = e.target.value; };
+  $('#e-newcust').onclick = () => { showNewCust = !showNewCust; $('#e-custform').classList.toggle('hidden', !showNewCust); $('#e-newcust').textContent = showNewCust?'Cancel':'+ New customer'; if(showNewCust) $('#nc-name').focus(); };
+  $('#nc-save').onclick = () => {
+    const name=$('#nc-name').value.trim(); if(!name){ toast('Customer name is needed'); return; }
+    const c={id:uid(),name,phone:$('#nc-phone').value.trim(),email:$('#nc-email').value.trim(),address:$('#nc-addr').value.trim()};
+    $('#nc-save').disabled = true;
+    attempt(()=>Db.saveCustomer(c), 'Customer saved').then(ok=>{ if(!ok){ $('#nc-save').disabled=false; return; } D.customers.push(c); draft.customerId=c.id; showNewCust=false; renderEditor(); });
+  };
+  $('#e-add').onchange = e => {
+    const m = D.menu.find(x=>x.id===e.target.value); if(!m) return;
+    draft.items.push({name:m.name, desc:m.desc, unit:m.unit, qty:1, price:m.price});
+    e.target.value=''; renderItems(); renderTotals();
+  };
+  $('#e-custom').onclick = () => { draft.items.push({name:'',desc:'',unit:'',qty:1,price:0}); renderItems(); renderTotals(); const ins=$('#e-items').querySelectorAll('[data-k="name"]'); ins[ins.length-1]?.focus(); };
+  $('#e-paid').onchange = e => {
+    draft.paid = e.target.checked;
+    if(draft.paid && !draft.paidDate) draft.paidDate = today();
+    $('#e-paidrow').classList.toggle('hidden', !draft.paid);
+    $('#e-paycard').classList.toggle('on', draft.paid);
+    $('#e-save').textContent = draft.id ? 'Save changes' : (draft.paid ? 'Save receipt' : 'Save & preview');
+    renderTotals();
+  };
+  $('#e-paiddate').oninput = e => { draft.paidDate = e.target.value; };
+  $('#e-paidmethod').onchange = e => { draft.paidMethod = e.target.value; };
+  $('#e-save').onclick = saveDraft;
+  if(editing) $('#e-cancel').onclick = () => { const id=draft.id; draft=null; openPreview(id); };
+}
+
+function renderItems(){
+  const box = $('#e-items');
+  if(!draft.items.length){ box.innerHTML = '<p class="muted small">No items yet. Add from your menu below.</p>'; return; }
+  box.innerHTML = draft.items.map((it,i)=>`
+    <div class="li">
+      <div class="li-top">
+        <input data-i="${i}" data-k="name" value="${esc(it.name)}" placeholder="Item name">
+        <button class="li-x" data-del="${i}" aria-label="Remove item">×</button>
+      </div>
+      <input data-i="${i}" data-k="desc" value="${esc(it.desc)}" placeholder="Description (optional)" style="width:100%;margin-top:6px;font-size:.9rem">
+      <div class="li-nums">
+        <label>Qty${it.unit?' ('+esc(it.unit)+')':''}<input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" data-k="qty" value="${it.qty}"></label>
+        <label>Price each (£)<input type="number" inputmode="decimal" step="0.01" min="0" data-i="${i}" data-k="price" value="${it.price}"></label>
+        <div class="li-amt" id="amt-${i}">${gbp((+it.qty||0)*(+it.price||0))}</div>
+      </div>
+    </div>`).join('');
+  box.querySelectorAll('[data-k]').forEach(el=> el.addEventListener('input', ()=>{
+    const i=+el.dataset.i, k=el.dataset.k;
+    draft.items[i][k] = (k==='qty'||k==='price') ? (+el.value||0) : el.value;
+    $('#amt-'+i).textContent = gbp((+draft.items[i].qty||0)*(+draft.items[i].price||0));
+    renderTotals();
+  }));
+  box.querySelectorAll('[data-del]').forEach(b=> b.onclick = ()=>{ draft.items.splice(+b.dataset.del,1); renderItems(); renderTotals(); });
+}
+
+function renderTotals(){
+  const t = calc(draft.id ? draft : {...draft, vatRate: undefined});
+  $('#e-totals').innerHTML = `
+    <div><span>Subtotal</span><span>${gbp(t.sub)}</span></div>
+    ${draft.delivery?`<div><span>Delivery</span><span>${gbp(draft.delivery)}</span></div>`:''}
+    ${draft.discount?`<div><span>Discount</span><span>−${gbp(draft.discount)}</span></div>`:''}
+    ${t.rate?`<div><span>VAT (${t.rate}%)</span><span>${gbp(t.vat)}</span></div>`:''}
+    <div class="big"><span>Total</span><span>${gbp(t.total)}</span></div>
+    ${draft.paid ? `<div style="color:var(--green);font-weight:bold"><span>Paid in full</span><span>✓</span></div>`
+      : draft.deposit?`<div><span>Deposit paid</span><span>−${gbp(draft.deposit)}</span></div><div class="big"><span>Balance due</span><span>${gbp(t.balance)}</span></div>`:''}`;
+}
+
+let saving = false;
+async function saveDraft(){
+  if(saving) return;
+  if(!draft.customerId){ toast('Please choose a customer'); return; }
+  const items = draft.items.filter(it=>String(it.name).trim());
+  if(!items.length){ toast('Add at least one item'); return; }
+  const c = D.customers.find(x=>x.id===draft.customerId);
+  const inv = JSON.parse(JSON.stringify(draft));
+  inv.items = items;
+  inv.customer = c ? {name:c.name,phone:c.phone,email:c.email,address:c.address} : (inv.customer||{});
+  if(inv.paid){ inv.status='paid'; inv.paidDate = inv.paidDate||today(); inv.paidMethod = inv.paidMethod||'Bank transfer'; }
+  else if(inv.status==='paid' || !inv.id){ inv.status='unpaid'; inv.paidDate=null; inv.paidMethod=null; }
+  delete inv.paid;
+  if(!inv.id) inv.vatRate = D.settings.vatOn ? +D.settings.vatRate : 0;
+  saving = true; const btn=$('#e-save'); btn.disabled = true; btn.textContent = 'Saving…';
+  const saved = await attempt(()=> inv.id ? Db.updateInvoice(inv) : Db.createInvoice(inv));
+  saving = false;
+  if(!saved){ btn.disabled=false; btn.textContent='Try again'; return; }
+  replaceInv(saved);
+  draft = null;
+  toast(inv.id ? 'Changes saved' : 'Saved as ' + saved.number);
+  openPreview(saved.id);
+}
+
+/* =========================================================
+   INVOICE DOCUMENT + PREVIEW
+   ========================================================= */
+function invoiceDoc(inv, asReceipt){
+  const s = D.settings, c = inv.customer||{}, t = calc(inv);
+  const R = !!asReceipt && inv.status==='paid';
+  const bank = [s.accName&&`Account name: <b>${esc(s.accName)}</b>`, s.bankName&&`Bank: ${esc(s.bankName)}`, s.sortCode&&`Sort code: <b>${esc(s.sortCode)}</b>`, s.accNo&&`Account no: <b>${esc(s.accNo)}</b>`].filter(Boolean);
+  return `
+  <div class="inv">
+    <div class="tri">${triSVG()}</div>
+    ${inv.status==='paid'&&!R?'<div class="stamp paid">PAID</div>':inv.status==='void'?'<div class="stamp void">VOID</div>':''}
+    <div class="inv-body">
+      <div class="inv-top">
+        <div>
+          <div class="inv-biz">${esc(s.bizName).toUpperCase()}</div>
+          ${s.tagline?`<div class="inv-tag">${esc(s.tagline)}</div>`:''}
+        </div>
+        <div class="inv-title">${R?'RECEIPT':'INVOICE'}<div class="inv-no">${R?'For invoice ':''}${esc(inv.number)}</div></div>
+      </div>
+      <div class="inv-grid">
+        <div><h4>From</h4>${esc(s.bizName)}<br>${nl(s.address)}${s.phone?'<br>'+esc(s.phone):''}${s.email?'<br>'+esc(s.email):''}${s.vatOn&&s.vatNo&&inv.vatRate?'<br>VAT no: '+esc(s.vatNo):''}</div>
+        <div><h4>Bill to</h4><b>${esc(c.name)}</b>${c.address?'<br>'+nl(c.address):''}${c.phone?'<br>'+esc(c.phone):''}${c.email?'<br>'+esc(c.email):''}</div>
+        <div class="inv-meta">
+          ${R?`<div><span>Date paid</span><b>${fmtDate(inv.paidDate)}</b></div><div><span>Paid by</span><b>${esc(inv.paidMethod||'—')}</b></div><div><span>Invoice date</span><b>${fmtDate(inv.date)}</b></div>`
+             :`<div><span>Invoice date</span><b>${fmtDate(inv.date)}</b></div><div><span>Payment due</span><b>${fmtDate(inv.due)||'—'}</b></div>`}
+          ${inv.eventDate?`<div><span>Event / delivery</span><b>${fmtDate(inv.eventDate)}</b></div>`:''}
+          ${inv.eventLocation?`<div><span>Location</span><b>${esc(inv.eventLocation)}</b></div>`:''}
+        </div>
+      </div>
+      <table class="inv-items">
+        <thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead>
+        <tbody>${inv.items.map(it=>`<tr><td>${esc(it.name)}${it.desc?`<small>${esc(it.desc)}</small>`:''}</td><td class="r">${+it.qty}${it.unit?' × '+esc(it.unit):''}</td><td class="r">${gbp(it.price)}</td><td class="r">${gbp((+it.qty||0)*(+it.price||0))}</td></tr>`).join('')}</tbody>
+      </table>
+      <div class="inv-sum"><table>
+        <tr><td>Subtotal</td><td class="r">${gbp(t.sub)}</td></tr>
+        ${inv.delivery?`<tr><td>Delivery</td><td class="r">${gbp(inv.delivery)}</td></tr>`:''}
+        ${inv.discount?`<tr><td>Discount</td><td class="r">−${gbp(inv.discount)}</td></tr>`:''}
+        ${t.rate?`<tr><td>VAT (${t.rate}%)</td><td class="r">${gbp(t.vat)}</td></tr>`:''}
+        <tr class="total"><td>Total</td><td class="r">${gbp(t.total)}</td></tr>
+        ${R?`<tr class="paidrow"><td>Amount paid</td><td class="r">${gbp(t.total)}</td></tr>`
+           :inv.deposit?`<tr><td>Deposit paid</td><td class="r">−${gbp(inv.deposit)}</td></tr><tr class="bal"><td>Balance due</td><td class="r">${gbp(t.balance)}</td></tr>`:''}
+      </table></div>
+      <div class="inv-pay">
+        ${R?`<div class="received"><h4>Payment received</h4>Paid in full on <b>${fmtDate(inv.paidDate)}</b> by ${esc((inv.paidMethod||'').toLowerCase()||'—')}. Nothing more is owed. Thank you!</div>`
+           :`<div><h4>How to pay</h4>${bank.length?bank.join('<br>')+`<br>Reference: <b>${esc(inv.number)}</b>`:'<span class="muted">Add your bank details in Settings.</span>'}</div>`}
+        <div>${s.terms&&!R?`<h4>Terms</h4>${nl(s.terms)}`:''}${inv.notes?`<h4 style="margin-top:${s.terms&&!R?'10px':'0'}">Notes</h4>${nl(inv.notes)}`:''}</div>
+      </div>
+    </div>
+    <div class="inv-foot">${s.thanks?`<em>${esc(s.thanks)}</em>`:''}${[s.phone,s.email,s.social].filter(Boolean).map(esc).join(' • ')}</div>
+  </div>`;
+}
+
+let previewId = null, viewMode = 'receipt';
+function openPreview(id){ previewId = id; viewMode = 'receipt'; show('preview'); }
+function renderPreview(){
+  const inv = D.invoices.find(i=>i.id===previewId);
+  if(!inv){ show('invoices'); return; }
+  const t = calc(inv);
+  const R = inv.status==='paid' && viewMode==='receipt';
+  const docName = (R?'Receipt ':'Invoice ') + inv.number;
+  $('#v-preview').innerHTML = `
+    <div class="spread"><h2 style="margin-bottom:6px">${esc(inv.number)} ${statusChip(inv)}</h2><button class="btn ghost sm" id="p-back">← All invoices</button></div>
+    <p class="muted small" style="margin-top:0">${esc(inv.customer?.name)} · ${gbp(t.total)}${inv.status==='paid'&&inv.paidDate?' · paid '+fmtDate(inv.paidDate)+(inv.paidMethod?' by '+esc(inv.paidMethod.toLowerCase()):''):''}${inv.createdBy?' · created by '+esc(inv.createdBy):''}</p>
+    ${inv.status==='paid'?`<div class="row" style="margin-bottom:10px"><span class="small muted">Show as:</span><div class="seg"><button data-mode="receipt" class="${R?'on':''}">Receipt</button><button data-mode="invoice" class="${R?'':'on'}">Invoice</button></div></div>`:''}
+    <div class="card pay-card hidden" id="p-paypanel">
+      <b>Record payment</b>
+      <div class="grid c2" style="margin-top:8px">
+        <label>Date paid<input type="date" id="pp-date" value="${today()}"></label>
+        <label>Paid by<select id="pp-method">${PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label>
+      </div>
+      <div class="row"><button class="btn green" id="pp-ok">Confirm payment received</button><button class="btn ghost" id="pp-cancel">Cancel</button></div>
+    </div>
+    <div class="actionbar">
+      <button class="btn" id="p-print">Print / Save PDF</button>
+      ${inv.status==='unpaid'?'<button class="btn green" id="p-paid">Payment received</button>':''}
+      ${inv.status==='paid'?'<button class="btn ghost" id="p-unpaid">Mark as unpaid</button>':''}
+      ${inv.status!=='void'?'<button class="btn ghost" id="p-edit">Edit</button>':''}
+      <button class="btn ghost" id="p-dup">Duplicate</button>
+      ${inv.status!=='void'?'<button class="btn danger" id="p-void">Void</button>':''}
+    </div>
+    <div class="inv-wrap">${invoiceDoc(inv, R)}</div>
+    <p class="muted small">Tip: on a phone, tap Print / Save PDF, then use Share → Save to Files, or send it straight to your customer.</p>`;
+  $('#p-back').onclick = ()=>show('invoices');
+  $('#p-print').onclick = ()=>{ $('#print-area').innerHTML = invoiceDoc(inv, R); const old=document.title; document.title = `${docName} - ${inv.customer?.name||''}`; window.print(); setTimeout(()=>document.title=old, 1000); };
+  $('#p-dup').onclick = ()=>duplicate(inv.id);
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ viewMode=b.dataset.mode; renderPreview(); });
+  if($('#p-paid')) $('#p-paid').onclick = ()=>{ $('#p-paypanel').classList.remove('hidden'); $('#p-paypanel').scrollIntoView({behavior:'smooth',block:'center'}); };
+  if($('#pp-cancel')) $('#pp-cancel').onclick = ()=>$('#p-paypanel').classList.add('hidden');
+  const upd = async (patch, msg, btn) => {
+    if(btn) btn.disabled = true;
+    const saved = await attempt(()=>Db.updateInvoice({...inv, ...patch}), msg);
+    if(saved){ replaceInv(saved); }
+    renderPreview();
+  };
+  if($('#pp-ok')) $('#pp-ok').onclick = e => { viewMode='receipt'; upd({status:'paid', paidDate:$('#pp-date').value||today(), paidMethod:$('#pp-method').value}, 'Payment recorded — now showing the receipt', e.target); };
+  if($('#p-unpaid')) $('#p-unpaid').onclick = e => { if(!confirm('Mark this as unpaid again? The receipt view will go away.')) return; upd({status:'unpaid', paidDate:null, paidMethod:null}, 'Marked as unpaid', e.target); };
+  if($('#p-edit')) $('#p-edit').onclick = ()=>startEdit(inv.id);
+  if($('#p-void')) $('#p-void').onclick = ()=>{
+    if(!confirm(`Void ${inv.number}? It stays in your records with a VOID stamp so the numbering isn't broken. This can't be undone.`)) return;
+    upd({status:'void'}, 'Invoice voided', $('#p-void'));
+  };
+}
+
+/* =========================================================
+   INVOICES LIST
+   ========================================================= */
+let invFilter = 'all', invSearch = '';
+function renderInvoices(){
+  const live = D.invoices.filter(i=>i.status!=='void');
+  const unpaid = live.filter(i=>i.status==='unpaid');
+  const outstanding = unpaid.reduce((s,i)=>s+calc(i).balance,0);
+  const overdue = unpaid.filter(isOverdue).length;
+  let list = [...D.invoices].sort((a,b)=>b.seq-a.seq);
+  if(invFilter==='unpaid') list = list.filter(i=>i.status==='unpaid');
+  if(invFilter==='paid') list = list.filter(i=>i.status==='paid');
+  if(invFilter==='overdue') list = list.filter(isOverdue);
+  const q = invSearch.toLowerCase().trim();
+  if(q) list = list.filter(i=> (i.number+' '+(i.customer?.name||'')+' '+(i.eventLocation||'')).toLowerCase().includes(q));
+  $('#v-invoices').innerHTML = `
+    <div class="spread"><h2>Invoices</h2><button class="btn sm" id="i-new">+ New invoice</button></div>
+    <div class="stats">
+      <div class="stat"><span class="small muted">Outstanding</span><b>${gbp(outstanding)}</b></div>
+      <div class="stat"><span class="small muted">Unpaid / overdue</span><b>${unpaid.length} / ${overdue}</b></div>
+    </div>
+    <input id="i-search" placeholder="Search by number, customer or location" value="${esc(invSearch)}" style="width:100%;margin-bottom:8px">
+    <div class="row" style="margin-bottom:12px">
+      ${['all','unpaid','overdue','paid'].map(f=>`<button class="btn sm ${invFilter===f?'':'ghost'}" data-filter="${f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}
+    </div>
+    <div id="i-list">${list.length ? list.map(i=>`
+      <div class="list-item" data-open="${i.id}">
+        <div><div class="t">${esc(i.number)} · ${esc(i.customer?.name)}</div><div class="small muted">${fmtDate(i.date)}${i.eventDate?' · event '+fmtDate(i.eventDate):''}</div></div>
+        <div style="text-align:right"><div class="t">${gbp(calc(i).total)}</div>${statusChip(i)}</div>
+      </div>`).join('') : `<p class="muted">${D.invoices.length?'No invoices match.':'No invoices yet. Tap “+ New invoice” to create your first one.'}</p>`}</div>`;
+  $('#i-new').onclick = ()=>startNew();
+  const si = $('#i-search');
+  si.oninput = ()=>{ invSearch = si.value; const pos=si.selectionStart; renderInvoices(); const n=$('#i-search'); n.focus(); n.setSelectionRange(pos,pos); };
+  document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{ invFilter=b.dataset.filter; renderInvoices(); });
+  document.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>openPreview(el.dataset.open));
+}
+
+/* =========================================================
+   CUSTOMERS
+   ========================================================= */
+let custEdit = null; // null | 'new' | id
+function renderCustomers(){
+  const custs = [...D.customers].sort((a,b)=>a.name.localeCompare(b.name));
+  const ed = custEdit && custEdit!=='new' ? D.customers.find(c=>c.id===custEdit) : null;
+  const countFor = id => D.invoices.filter(i=>i.customerId===id && i.status!=='void').length;
+  $('#v-customers').innerHTML = `
+    <div class="spread"><h2>Customers</h2>${custEdit?'':'<button class="btn sm" id="c-add">+ Add customer</button>'}</div>
+    ${custEdit?`
+    <form class="card" id="c-form">
+      <h3 style="margin-top:0">${ed?'Edit customer':'New customer'}</h3>
+      <div class="grid c2">
+        <label>Name *<input name="name" required value="${esc(ed?.name)}"></label>
+        <label>Phone<input name="phone" type="tel" value="${esc(ed?.phone)}"></label>
+        <label>Email<input name="email" type="email" value="${esc(ed?.email)}"></label>
+        <label>Address<textarea name="address" rows="2">${esc(ed?.address)}</textarea></label>
+      </div>
+      <p class="small muted" style="margin-top:0">Changes here won't alter invoices you've already issued.</p>
+      <div class="row"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="c-cancel">Cancel</button></div>
+    </form>`:''}
+    ${custs.length ? custs.map(c=>`
+      <div class="card">
+        <div class="spread">
+          <div><div style="font-weight:bold">${esc(c.name)}</div><div class="small muted">${[c.phone,c.email].filter(Boolean).map(esc).join(' · ')||'No contact details'}</div><div class="small muted">${countFor(c.id)} invoice(s)</div></div>
+          <div class="row">
+            <button class="btn sm" data-inv="${c.id}">Invoice</button>
+            <button class="btn ghost sm" data-edit="${c.id}">Edit</button>
+            <button class="btn danger sm" data-del="${c.id}">Delete</button>
+          </div>
+        </div>
+      </div>`).join('') : '<p class="muted">No customers yet.</p>'}`;
+  $('#c-add')?.addEventListener('click',()=>{ custEdit='new'; renderCustomers(); });
+  $('#c-cancel')?.addEventListener('click',()=>{ custEdit=null; renderCustomers(); });
+  $('#c-form')?.addEventListener('submit',e=>{
+    e.preventDefault(); const f=Object.fromEntries(new FormData(e.target)); f.name=f.name.trim(); if(!f.name) return;
+    const c = ed ? {...ed, ...f} : {id:uid(), ...f};
+    e.submitter && (e.submitter.disabled = true);
+    attempt(()=>Db.saveCustomer(c), 'Customer saved').then(ok=>{ if(!ok){ renderCustomers(); return; } if(ed) Object.assign(ed,f); else D.customers.push(c); custEdit=null; renderCustomers(); });
+  });
+  document.querySelectorAll('#v-customers [data-edit]').forEach(b=>b.onclick=()=>{ custEdit=b.dataset.edit; renderCustomers(); });
+  document.querySelectorAll('#v-customers [data-inv]').forEach(b=>b.onclick=()=>startNew(b.dataset.inv));
+  document.querySelectorAll('#v-customers [data-del]').forEach(b=>b.onclick=()=>{
+    const c=D.customers.find(x=>x.id===b.dataset.del);
+    if(!confirm(`Delete ${c.name}? Their past invoices are kept.`)) return;
+    attempt(()=>Db.deleteCustomer(c.id), 'Customer deleted').then(ok=>{ if(ok) D.customers=D.customers.filter(x=>x.id!==c.id); renderCustomers(); });
+  });
+}
+
+/* =========================================================
+   MENU
+   ========================================================= */
+let menuEdit = null;
+function renderMenu(){
+  const cats = [...new Set(D.menu.map(m=>m.category))];
+  const ed = menuEdit && menuEdit!=='new' ? D.menu.find(m=>m.id===menuEdit) : null;
+  $('#v-menu').innerHTML = `
+    <div class="spread"><h2>Menu &amp; prices</h2>${menuEdit?'':'<button class="btn sm" id="m-add">+ Add item</button>'}</div>
+    <p class="small muted" style="margin-top:-6px">Price changes only affect new invoices.</p>
+    ${menuEdit?`
+    <form class="card" id="m-form">
+      <h3 style="margin-top:0">${ed?'Edit item':'New menu item'}</h3>
+      <div class="grid c2">
+        <label>Section<input name="category" list="m-cats" required value="${esc(ed?.category)}"><datalist id="m-cats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+        <label>Item name *<input name="name" required value="${esc(ed?.name)}"></label>
+        <label>Description<input name="desc" value="${esc(ed?.desc)}" placeholder="e.g. 10 pieces, medium size"></label>
+        <label>Sold per (unit)<input name="unit" value="${esc(ed?.unit)}" placeholder="e.g. 2L, plate, pack of 10"></label>
+        <label>Price (£) *<input name="price" type="number" inputmode="decimal" step="0.01" min="0" required value="${ed?ed.price:''}"></label>
+      </div>
+      <div class="row"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="m-cancel">Cancel</button></div>
+    </form>`:''}
+    ${cats.map(c=>`
+      <div class="card"><h3 style="margin-top:0">${esc(c)}</h3>
+      ${D.menu.filter(m=>m.category===c).map(m=>`
+        <div class="menu-row">
+          <div><b>${esc(m.name)}</b>${m.desc?`<div class="small muted">${esc(m.desc)}</div>`:''}</div>
+          <div class="row" style="flex-wrap:nowrap"><span class="price">${gbp(m.price)}${m.unit?'<span class="small muted"> / '+esc(m.unit)+'</span>':''}</span>
+            <button class="btn ghost sm" data-medit="${m.id}">Edit</button><button class="li-x" data-mdel="${m.id}" aria-label="Delete">×</button></div>
+        </div>`).join('')}
+      </div>`).join('')}`;
+  $('#m-add')?.addEventListener('click',()=>{ menuEdit='new'; renderMenu(); });
+  $('#m-cancel')?.addEventListener('click',()=>{ menuEdit=null; renderMenu(); });
+  $('#m-form')?.addEventListener('submit',e=>{
+    e.preventDefault(); const f=Object.fromEntries(new FormData(e.target)); f.price=r2(f.price); f.category=f.category.trim(); f.name=f.name.trim();
+    const m = ed ? {...ed, ...f} : {id:uid(), ...f, sort: D.menu.reduce((a,x)=>Math.max(a,x.sort||0),0)+1};
+    e.submitter && (e.submitter.disabled = true);
+    attempt(()=>Db.saveMenuItem(m), 'Menu saved').then(ok=>{ if(!ok){ renderMenu(); return; } if(ed) Object.assign(ed,m); else D.menu.push(m); menuEdit=null; renderMenu(); });
+  });
+  document.querySelectorAll('[data-medit]').forEach(b=>b.onclick=()=>{ menuEdit=b.dataset.medit; renderMenu(); });
+  document.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{
+    const m=D.menu.find(x=>x.id===b.dataset.mdel); if(!confirm(`Remove ${m.name} from the menu?`)) return;
+    attempt(()=>Db.deleteMenuItem(m.id), 'Removed from menu').then(ok=>{ if(ok) D.menu=D.menu.filter(x=>x.id!==m.id); renderMenu(); });
+  });
+}
+
+/* =========================================================
+   SETTINGS & BACKUP
+   ========================================================= */
+function renderSettings(){
+  const s = D.settings, locked = D.invoices.length>0;
+  $('#v-settings').innerHTML = `
+    <h2>Settings &amp; backup</h2>
+    <div class="card">
+      <h3 style="margin-top:0">Backup</h3>
+      <p class="small">Your data is stored safely online, but the free plan has no automatic backups. Export one every month and keep it somewhere safe (email it to yourself or save it to Google Drive).</p>
+      <p class="small muted">Last backup from this device: <b>${LS.get('oia-last-backup')?new Date(LS.get('oia-last-backup')).toLocaleString('en-GB'):'never'}</b> · ${D.invoices.length} invoice(s), ${D.customers.length} customer(s)</p>
+      ${D.invoices.length?'':'<p class="small"><b>Moving from the old version?</b> Tap “Restore from backup” and pick the backup file you exported from it.</p>'}
+      <div class="row">
+        <button class="btn" id="s-export">Export backup</button>
+        <button class="btn ghost" id="s-import">Restore from backup…</button>
+        <input type="file" id="s-file" accept=".json,application/json" class="hidden">
+      </div>
+    </div>
+    <form id="s-form">
+      <div class="card">
+        <h3 style="margin-top:0">Business details</h3>
+        <div class="grid c2">
+          <label>Business name<input name="bizName" value="${esc(s.bizName)}"></label>
+          <label>Tagline<input name="tagline" value="${esc(s.tagline)}"></label>
+          <label>Address<textarea name="address" rows="3">${esc(s.address)}</textarea></label>
+          <div><label>Phone<input name="phone" value="${esc(s.phone)}"></label>
+               <label>Email<input name="email" value="${esc(s.email)}"></label></div>
+          <label>Instagram / WhatsApp<input name="social" value="${esc(s.social)}"></label>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Bank details (shown on invoices)</h3>
+        <div class="grid c2">
+          <label>Account name<input name="accName" value="${esc(s.accName)}"></label>
+          <label>Bank<input name="bankName" value="${esc(s.bankName)}"></label>
+          <label>Sort code<input name="sortCode" inputmode="numeric" value="${esc(s.sortCode)}" placeholder="00-00-00"></label>
+          <label>Account number<input name="accNo" inputmode="numeric" value="${esc(s.accNo)}"></label>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Invoice settings</h3>
+        <div class="grid c3">
+          <label>Number prefix<input name="prefix" value="${esc(s.prefix)}" ${locked?'disabled':''}></label>
+          <label>Next number<input name="nextSeq" type="number" min="1" value="${D.nextSeq}" ${locked?'disabled':''}></label>
+          <label>Days until payment due<input name="dueDays" type="number" min="0" value="${s.dueDays}"></label>
+        </div>
+        ${locked?'<p class="small muted" style="margin-top:-4px">Numbering is locked now that you have invoices, so it can never repeat.</p>':'<p class="small muted" style="margin-top:-4px">Set the starting number now if you already have invoices from before. It locks after your first invoice.</p>'}
+        <label>Payment terms (printed on every invoice)<textarea name="terms" placeholder="e.g. A 50% deposit confirms your booking. The balance is due 7 days before the event.">${esc(s.terms)}</textarea></label>
+        <label>Thank-you line<input name="thanks" value="${esc(s.thanks)}"></label>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">VAT</h3>
+        <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" name="vatOn" ${s.vatOn?'checked':''} style="min-height:auto;width:22px;height:22px;margin:0"> I'm VAT-registered (adds VAT on top of menu prices)</label>
+        <div class="grid c2">
+          <label>VAT number<input name="vatNo" value="${esc(s.vatNo)}"></label>
+          <label>VAT rate (%)<input name="vatRate" type="number" step="0.1" min="0" value="${s.vatRate}"></label>
+        </div>
+        <p class="small muted" style="margin-top:-4px">Leave unticked if you're not VAT-registered. Changes apply to new invoices only.</p>
+      </div>
+      <button class="btn" type="submit">Save settings</button>
+    </form>`;
+  $('#s-export').onclick = exportData;
+  $('#s-import').onclick = ()=>$('#s-file').click();
+  $('#s-file').onchange = importData;
+  $('#s-form').onsubmit = e=>{
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    Object.assign(D.settings, {
+      bizName:f.bizName, tagline:f.tagline, address:f.address, phone:f.phone, email:f.email, social:f.social,
+      accName:f.accName, bankName:f.bankName, sortCode:f.sortCode, accNo:f.accNo,
+      dueDays:+f.dueDays||0, terms:f.terms, thanks:f.thanks,
+      vatOn: !!f.vatOn, vatNo:f.vatNo, vatRate:+f.vatRate||0
+    });
+    const btn = e.submitter; if(btn) btn.disabled = true;
+    attempt(async ()=>{
+      if(!locked){ D.settings.prefix = f.prefix; const n = Math.max(1, parseInt(f.nextSeq)||1); await Db.setNextSeq(n); D.nextSeq = n; }
+      await Db.saveSettings();
+    }, 'Settings saved').then(()=>renderSettings());
+  };
+}
+
+function exportData(){
+  LS.set('oia-last-backup', new Date().toISOString());
+  const out = {version:2, exportedAt:new Date().toISOString(), exportedBy:me, settings:D.settings, menu:D.menu, customers:D.customers, invoices:D.invoices, nextSeq:D.nextSeq};
+  const blob = new Blob([JSON.stringify(out,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `omo-ibadan-invoices-backup-${today()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  toast('Backup downloaded'); renderBanners();
+  if(current==='settings') renderSettings();
+}
+function importData(e){
+  const file = e.target.files[0]; if(!file) return;
+  const rd = new FileReader();
+  rd.onload = async ()=>{
+    let d;
+    try{
+      d = JSON.parse(rd.result);
+      if(!d || !Array.isArray(d.invoices) || !Array.isArray(d.customers) || !Array.isArray(d.menu) || !d.settings) throw 0;
+    }catch(err){ toast("That file isn't a valid backup"); e.target.value=''; return; }
+    e.target.value='';
+    if(D.invoices.length){ alert('Restoring is only possible into an empty database, so invoice numbers can never clash. Your online database already has invoices.'); return; }
+    if(!confirm(`Restore this backup? It has ${d.invoices.length} invoice(s), ${d.customers.length} customer(s) and ${d.menu.length} menu item(s). It will replace the current menu and settings.`)) return;
+    const ok = await attempt(async ()=>{
+      D.settings = Object.assign(freshData().settings, d.settings);
+      await Db.saveSettings();
+      await q(sb.from('menu_items').delete().neq('id',''));
+      if(d.menu.length) await q(sb.from('menu_items').insert(d.menu.map(menuToDb)));
+      if(d.customers.length) await q(sb.from('customers').upsert(d.customers.map(custToDb)));
+      if(d.invoices.length) await q(sb.from('invoices').insert(d.invoices.map(i=>({id:i.id, seq:i.seq, number:i.number, ...invToDb({...i, vatRate:i.vatRate||0}), created_at:i.createdAt||new Date().toISOString()}))));
+      const maxSeq = d.invoices.reduce((a,i)=>Math.max(a,+i.seq||0),0);
+      await Db.setNextSeq(Math.max(+d.nextSeq||1, maxSeq+1));
+      await Db.loadAll();
+    }, 'Backup restored');
+    if(ok) show(D.invoices.length?'invoices':'settings');
+  };
+  rd.readAsText(file);
+}
+
+/* =========================================================
+   SIGN-IN & START-UP
+   ========================================================= */
+const recovering = /type=recovery/.test(location.hash);
+function cfg(){
+  if(SUPABASE_URL && SUPABASE_KEY) return {url:SUPABASE_URL.trim(), key:SUPABASE_KEY.trim()};
+  try{ return JSON.parse(LS.get('oia-sb-config')); }catch(e){ return null; }
+}
+function appVisible(on){
+  ['appHead','appMain'].forEach(id=>$('#'+id).classList.toggle('hidden',!on));
+  $('#gate').classList.toggle('hidden', on);
+}
+function gate(kind, msg){
+  appVisible(false);
+  const g = $('#gate');
+  const head = `<div class="tri" style="margin:0 -16px 16px">${triSVG()}</div><h2>Omo Ibadan Alamala</h2><p class="muted" style="text-align:center;margin-top:-8px">Invoices &amp; receipts</p>`;
+  if(kind==='login'){
+    g.innerHTML = head + `<form class="card" id="g-form">
+      ${msg?`<div class="banner warn">${esc(msg)}</div>`:''}
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn" style="width:100%">Sign in</button>
+      <p class="small" style="text-align:center;margin-bottom:0"><a href="#" id="g-forgot">Forgot password?</a></p>
+    </form>`;
+    $('#g-form').onsubmit = async e=>{
+      e.preventDefault(); const f=Object.fromEntries(new FormData(e.target)); e.submitter.disabled=true;
+      busy(true); const {error} = await sb.auth.signInWithPassword({email:f.email.trim(), password:f.password}); busy(false);
+      if(error){ gate('login', /Invalid login/i.test(error.message)?'Wrong email or password.':errMsg(error)); return; }
+      const {data:{session}} = await sb.auth.getSession(); enterApp(session);
+    };
+    $('#g-forgot').onclick = async e=>{
+      e.preventDefault(); const email = $('#g-form [name=email]').value.trim();
+      if(!email){ toast('Type your email first, then tap “Forgot password?”'); return; }
+      busy(true); const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin + location.pathname}); busy(false);
+      toast(error ? errMsg(error) : 'If that email has an account, a reset link is on its way.');
+    };
+  } else if(kind==='newpass'){
+    g.innerHTML = head + `<form class="card" id="g-form"><h3 style="margin-top:0">Choose a new password</h3>
+      <label>New password (at least 8 characters)<input name="p" type="password" minlength="8" autocomplete="new-password" required></label>
+      <button class="btn" style="width:100%">Save password</button></form>`;
+    $('#g-form').onsubmit = async e=>{
+      e.preventDefault(); e.submitter.disabled=true; busy(true);
+      const {error} = await sb.auth.updateUser({password:new FormData(e.target).get('p')}); busy(false);
+      if(error){ toast(errMsg(error)); e.submitter.disabled=false; return; }
+      history.replaceState(null,'',location.pathname); toast('Password saved');
+      const {data:{session}} = await sb.auth.getSession(); enterApp(session);
+    };
+  } else if(kind==='config'){
+    g.innerHTML = head + `<form class="card" id="g-form"><h3 style="margin-top:0">Connect to your database</h3>
+      <p class="small">One-time setup on this device. Find both values in Supabase under Project Settings → API Keys / Data API.</p>
+      <label>Project URL<input name="url" placeholder="https://xxxx.supabase.co" required></label>
+      <label>Publishable (anon) key<input name="key" placeholder="sb_publishable_… or eyJ…" required></label>
+      <p class="small muted">Never paste the secret / service_role key here.</p>
+      <button class="btn" style="width:100%">Connect</button></form>`;
+    $('#g-form').onsubmit = e=>{
+      e.preventDefault(); const f=Object.fromEntries(new FormData(e.target));
+      if(/service_role|sb_secret_/i.test(f.key) ){ toast("That's the secret key — use the publishable / anon key instead."); return; }
+      LS.set('oia-sb-config', JSON.stringify({url:f.url.trim().replace(/\/+$/,''), key:f.key.trim()})); location.reload();
+    };
+  } else if(kind==='denied'){
+    g.innerHTML = head + `<div class="card"><p><b>${esc(msg)}</b> is signed in, but isn't on the allowed list for this app.</p><p class="small">Add this email to the <b>app_users</b> table in Supabase, then sign in again.</p><button class="btn" id="g-out">Sign out</button></div>`;
+    $('#g-out').onclick = ()=>sb.auth.signOut();
+  } else {
+    g.innerHTML = head + `<div class="card"><div class="banner bad">${esc(msg||'Something went wrong.')}</div><button class="btn" onclick="location.reload()">Try again</button>
+      ${cfg()&&!SUPABASE_URL?'<p class="small"><a href="#" onclick="localStorage.removeItem(\'oia-sb-config\');location.reload();return false">Change database connection</a></p>':''}</div>`;
+  }
+}
+
+let entered = false;
+async function enterApp(session){
+  if(!session){ gate('login'); return; }
+  me = session.user.email || '';
+  try{
+    busy(true); const r = await sb.rpc('is_member'); busy(false);
+    if(r.error) throw r.error;
+    if(!r.data){ gate('denied', me); return; }
+    await Db.loadAll();
+  }catch(e){ busy(false); console.error(e); gate('error', errMsg(e) + ' If this is a new setup, check the setup script ran successfully.'); return; }
+  $('#whoami').textContent = 'Signed in as ' + me;
+  appVisible(true); entered = true;
+  if(D.invoices.length) show('invoices'); else startNew();
+}
+
+async function boot(){
+  if(!window.supabase){ gate('error', "Couldn't load the app's database library. Check your internet connection and try again."); return; }
+  const c = cfg();
+  if(!c){ gate('config'); return; }
+  try{ sb = supabase.createClient(c.url, c.key); }catch(e){ LS.set('oia-sb-config',''); gate('error','That project URL or key looks wrong.'); return; }
+  sb.auth.onAuthStateChange((ev)=>{
+    if(ev==='PASSWORD_RECOVERY'){ gate('newpass'); }
+    if(ev==='SIGNED_OUT'){ entered=false; D=freshData(); gate('login'); }
+  });
+  $('#signout').onclick = e=>{ e.preventDefault(); sb.auth.signOut(); };
+  const {data:{session}} = await sb.auth.getSession();
+  if(recovering && session){ gate('newpass'); return; }
+  if(!session){ gate('login'); return; }
+  enterApp(session);
+}
+
+/* refresh when coming back to the app, so you see your helper's changes */
+document.addEventListener('visibilitychange', async ()=>{
+  if(document.visibilityState!=='visible' || !entered || draft || saving) return;
+  try{ await Db.loadAll(); if(['invoices','preview','customers','menu'].includes(current)) show(current); }catch(e){}
+});
+
+boot();
+</script>
+</body>
+</html>
